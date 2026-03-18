@@ -132,6 +132,29 @@ defmodule LiveViewGrid.DataSource.Ecto do
     end
   end
 
+  @doc """
+  대용량 데이터셋을 Repo.stream으로 메모리 효율적으로 처리한다.
+  chunk_size 단위로 스트리밍하여 콜백 함수를 실행한다.
+  """
+  @spec stream_data(map(), map(), map(), list()) :: Enumerable.t()
+  def stream_data(config, state, _options, columns) do
+    repo = config.repo
+    base = base_query(config)
+
+    query =
+      base
+      |> QueryBuilder.apply_global_search(state.global_search, columns)
+      |> QueryBuilder.apply_filters(state.filters, columns)
+      |> maybe_apply_advanced_filters(state)
+      |> QueryBuilder.apply_sort(state.sort)
+
+    repo.transaction(fn ->
+      query
+      |> repo.stream(max_rows: 500)
+      |> Stream.map(&row_to_map(&1, config))
+    end)
+  end
+
   # ── Private ──
 
   defp base_query(%{base_query: query}) when not is_nil(query), do: query

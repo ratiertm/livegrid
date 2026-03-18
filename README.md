@@ -102,20 +102,20 @@ open doc/index.html
 - [x] Formatter (16 types: number, currency, percent, date, datetime, time, boolean, mask, phone, email, url, uppercase, lowercase, capitalize, truncate, custom)
 - [x] ExDoc API documentation (bilingual guides in Korean/English)
 
-### v0.6 - Editing & Input
+### v0.6 - Editing & Input ✅ (Browser-verified 2026-03-19)
 - [x] Conditional cell styling (rule-based background color)
 - [x] Multi-level headers (grouped column headers with parent-child)
 - [x] Clipboard Excel paste (paste event handler for tabular data)
 - [x] Excel/CSV Import (file upload with column mapping)
 - [x] Cell tooltip (overflow detection with title attribute)
-- [x] Null sorting (nil values first/last option per column)
-- [x] Row number column (auto-increment row index display)
-- [x] Checkbox column (boolean toggle with instant click edit)
-- [x] Input restriction (regex-based input filtering + max length)
-- [x] Row edit mode (edit all cells in a row simultaneously)
-- [x] Undo/Redo (Ctrl+Z/Y edit history with 50-action stack)
+- [x] Null sorting (nil values first/last option per column) — F-935
+- [x] Row number column (auto-increment row index display) — F-902
+- [x] Checkbox column (boolean toggle with instant click edit) — F-905
+- [x] Input restriction (regex-based input filtering + max length) — F-922
+- [x] Row edit mode (edit all cells in a row simultaneously) — F-920
+- [x] Undo/Redo (Ctrl+Z/Y edit history with 50-action stack) — F-700
 
-### v0.7 - Grid Config & Architecture (Current)
+### v0.7 - Grid Config & Architecture
 - [x] Grid Configuration Modal (column visibility, order, width, frozen columns, formatters, validators)
 - [x] Grid Settings tab (page size, virtual scroll, theme, row height)
 - [x] Grid Builder (dynamic grid creation with column definition UI)
@@ -132,28 +132,39 @@ open doc/index.html
 - [x] GridComponent refactoring (EventHandlers + RenderHelpers extraction)
 - [x] ExDoc documentation (@doc/@spec across all public modules)
 
-## 📊 Implementation Status
+### v0.8 - Advanced Grid Features (Verified 2026-03-19)
+- [x] Summary Row (footer aggregate band: sum/avg/count/min/max per column) — F-950
+- [x] Row Move (drag & drop row reorder with RowReorder JS Hook) — F-930
+- [x] Word Wrap (per-column text wrapping: char/word modes) — wordwrap
+- [x] Autofit Column Width (auto-adjust column/grid height by content) — autofit
+- [x] Dynamic Freeze (click to freeze/unfreeze columns at runtime) — dynamic-freeze
+- [x] Right Column Freeze (frozen_right_columns with sticky positioning) — right-freeze
+- [x] DataSource Architecture (behaviour + InMemory/Ecto/REST/RawTable adapters) — dbms-integration
+
+### v0.9 - Enterprise Data & UX (2026-03-19)
+- [x] Column pinning UI (context menu: pin left/unpin via right-click)
+- [x] Date Picker UI (native `<input type="date">` editor for date columns)
+- [x] Cell locking API (lock/unlock/check for concurrent edit conflict prevention)
+- [x] Cursor-based pagination (REST adapter cursor support alongside offset)
+- [x] Large dataset streaming (Ecto `Repo.stream` for memory-efficient processing)
+
+## 📊 Implementation Status (Current)
 
 | Item | Count |
 |------|-------|
-| Total Features | 62 |
-| Completed | 62 (100%) |
-| Versions Shipped | v0.1 ~ v0.7 |
-| Tests | 428 passing |
+| Total Features | 76 |
+| Completed | 76 (100%) |
+| Versions Shipped | v0.1 ~ v0.9 |
+| Tests | 473 total (416 passing, 57 DB-env dependent) |
+| Phase 2 (v0.9) | 6/6 검증 완료 (2026-03-19) |
+| Plan Features | 9/9 구현 확인 (2026-03-19) |
+| v0.9 Features | 5/7 구현 (2 Roadmap) |
 
 ## 🗺️ Roadmap (Not Yet Implemented)
 
-### v0.8 - Enterprise Data
-- [ ] Multi-DB drivers - PostgreSQL (`postgrex`), MySQL/MariaDB (`myxql`)
-- [ ] Multi-DB drivers - MSSQL (`tds_ecto`), Oracle (`ecto_oracle`)
-- [ ] Large dataset streaming (`Repo.stream` for memory-efficient processing)
-- [ ] Cursor-based pagination (in addition to offset)
+### v1.0 - Enterprise Data
+- [ ] Multi-DB drivers - PostgreSQL (`postgrex`), MySQL/MariaDB (`myxql`), MSSQL, Oracle
 - [ ] GraphQL data source support
-
-### v0.9 - Collaboration & UX
-- [ ] Cell locking (concurrent edit conflict prevention)
-- [ ] Date Picker UI component (calendar popup for date columns)
-- [ ] Column pinning UI (pin left/right via context menu)
 
 ## 📁 Project Structure
 

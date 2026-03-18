@@ -1272,6 +1272,15 @@ defmodule LiveviewGridWeb.GridComponent.EventHandlers do
       "delete_row" ->
         handle_ctx_delete_row(grid, row_id, socket)
 
+      "freeze_to_column" ->
+        new_count = (col_idx || 0) + 1
+        updated_grid = Grid.set_frozen_columns(grid, new_count)
+        {:noreply, assign(socket, grid: updated_grid)}
+
+      "unfreeze_columns" ->
+        updated_grid = Grid.set_frozen_columns(grid, 0)
+        {:noreply, assign(socket, grid: updated_grid)}
+
       _ ->
         {:noreply, socket}
     end

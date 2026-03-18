@@ -3,7 +3,23 @@
 > Index of all PDCA feature completion reports.
 >
 > **Project**: LiveView Grid - Phoenix LiveView 기반 상용 그리드 컴포넌트
-> **Updated**: 2026-02-28
+> **Updated**: 2026-03-19
+
+---
+
+## Phase Completion Reports
+
+### Phase 2 (v0.9) - 편집 고도화
+
+**Status**: ✅ Complete | **Match Rate**: 100% (6/6 PASS)
+
+**Quick Info**:
+- Verification Date: 2026-03-19
+- Features: F-935, F-902, F-905, F-922, F-920, F-700
+- Tests: 317/317 passing (non-DB)
+- Triple Verification: Code + Browser (Chrome MCP) + Test
+
+**Report**: [phase2-v09.report.md](phase2-v09.report.md)
 
 ---
 

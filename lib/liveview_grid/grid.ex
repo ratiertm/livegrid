@@ -476,6 +476,33 @@ defmodule LiveViewGrid.Grid do
     %{grid | options: %{grid.options | frozen_columns: count}}
   end
 
+  # ── Cell Locking (concurrent edit conflict prevention) ──
+
+  @doc "셀을 잠금 처리합니다. 다른 사용자가 해당 셀을 편집할 수 없습니다."
+  @spec lock_cell(t(), any(), atom(), String.t()) :: t()
+  def lock_cell(grid, row_id, field, user_name) do
+    key = {row_id, field}
+    locked = Map.put(grid.state.locked_cells, key, %{user: user_name, at: System.monotonic_time(:millisecond)})
+    put_in(grid.state.locked_cells, locked)
+  end
+
+  @doc "셀 잠금을 해제합니다."
+  @spec unlock_cell(t(), any(), atom()) :: t()
+  def unlock_cell(grid, row_id, field) do
+    key = {row_id, field}
+    locked = Map.delete(grid.state.locked_cells, key)
+    put_in(grid.state.locked_cells, locked)
+  end
+
+  @doc "셀이 잠금 상태인지 확인합니다."
+  @spec cell_locked?(t(), any(), atom()) :: {boolean(), String.t() | nil}
+  def cell_locked?(grid, row_id, field) do
+    case Map.get(grid.state.locked_cells, {row_id, field}) do
+      nil -> {false, nil}
+      %{user: user} -> {true, user}
+    end
+  end
+
   # ── Dataset Merge (appendData) ──
 
   @doc "외부 데이터를 현재 Grid 데이터에 병합(추가)합니다."
@@ -1400,7 +1427,9 @@ defmodule LiveViewGrid.Grid do
       # F-904: Cell Merge
       merge_regions: %{},
       # Per-row Heights (extendsizetype)
-      row_heights: %{}
+      row_heights: %{},
+      # Cell Locking (concurrent edit conflict prevention)
+      locked_cells: %{}
     }
   end
 

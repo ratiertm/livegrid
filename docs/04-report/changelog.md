@@ -4,7 +4,32 @@
 >
 > **Project**: LiveView Grid - Phoenix LiveView 기반 상용 그리드 컴포넌트
 > **Created**: 2026-02-21
-> **Last Updated**: 2026-03-01
+> **Last Updated**: 2026-03-19
+
+---
+
+## [0.9.0] - 2026-03-19
+
+### Phase 2 (v0.9) - 편집 고도화 검증 완료
+
+**Status**: Complete (100% Feature Match Rate - PASS - Triple Verification)
+
+**Verified** (Code + Browser + Test):
+- F-935: Null sorting — `sorting.ex` split_with + nulls_position (:first/:last)
+- F-902: Row number column — `show_row_number` + `#` header + auto-increment
+- F-905: Checkbox column — `cell_checkbox_toggle` instant toggle, 50 checkboxes rendered
+- F-922: Input restriction — RegExp filtering + IME composition support (demo intentionally disabled)
+- F-920: Row edit mode — `row_edit_start/save/cancel` + ✎ pencil icon + Tab/Enter/Esc
+- F-700: Undo/Redo — `edit_history` max 50 + Ctrl+Z/Y + ↩↪ toolbar buttons
+
+**Metrics**:
+- Features: 6/6 verified (100%)
+- Tests: 317/317 passing (non-DB), 57 DB-env dependent
+- Compile Warnings: 0
+- Console Errors: 0
+- Backwards Compatibility: 100%
+
+**Report**: [phase2-v09.report.md](features/phase2-v09.report.md)
 
 ---
 

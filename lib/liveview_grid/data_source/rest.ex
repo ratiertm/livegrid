@@ -48,7 +48,8 @@ defmodule LiveViewGrid.DataSource.Rest do
   @default_response_mapping %{
     data_key: "data",
     total_key: "total",
-    filtered_key: "filtered"
+    filtered_key: "filtered",
+    next_cursor_key: "next_cursor"
   }
 
   @default_query_mapping %{
@@ -201,12 +202,23 @@ defmodule LiveViewGrid.DataSource.Rest do
   end
 
   defp add_pagination_params(params, state, options, qm) do
-    page = get_in(state, [:pagination, :current_page]) || 1
     page_size = Map.get(options, :page_size, 20)
 
-    params
-    |> Map.put(qm.page, page)
-    |> Map.put(qm.page_size, page_size)
+    # Cursor-based pagination support
+    cursor = get_in(state, [:pagination, :cursor])
+
+    if cursor do
+      cursor_key = Map.get(qm, :cursor, "cursor")
+      params
+      |> Map.put(cursor_key, cursor)
+      |> Map.put(qm.page_size, page_size)
+    else
+      page = get_in(state, [:pagination, :current_page]) || 1
+
+      params
+      |> Map.put(qm.page, page)
+      |> Map.put(qm.page_size, page_size)
+    end
   end
 
   defp add_sort_params(params, state, qm) do

@@ -1282,6 +1282,20 @@ defmodule LiveviewGridWeb.GridComponent do
           <div class="lv-grid__context-menu-item lv-grid__context-menu-item--danger" phx-click="context_menu_action" phx-value-action="delete_row" phx-value-row-id={@context_menu.row_id} phx-target={@myself}>
             <span>🗑</span> 행 삭제
           </div>
+          <div class="lv-grid__context-menu-divider"></div>
+          <%= if @context_menu.col_idx do %>
+            <% col_idx_int = if is_binary(@context_menu.col_idx), do: String.to_integer(@context_menu.col_idx), else: @context_menu.col_idx %>
+            <% frozen = Map.get(@grid.options, :frozen_columns, 0) %>
+            <%= if frozen > 0 and col_idx_int < frozen do %>
+              <div class="lv-grid__context-menu-item" phx-click="context_menu_action" phx-value-action="unfreeze_columns" phx-value-col-idx={@context_menu.col_idx} phx-target={@myself}>
+                <span>🔓</span> 컬럼 고정 해제
+              </div>
+            <% else %>
+              <div class="lv-grid__context-menu-item" phx-click="context_menu_action" phx-value-action="freeze_to_column" phx-value-col-idx={@context_menu.col_idx} phx-target={@myself}>
+                <span>📌</span> 이 컬럼까지 고정
+              </div>
+            <% end %>
+          <% end %>
         </div>
       <% end %>
 
