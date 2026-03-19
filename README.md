@@ -152,16 +152,25 @@ open doc/index.html
 - [x] Multi-DB drivers — PostgreSQL (`postgrex`), MySQL (`myxql`), MSSQL (`tds`) as optional deps
 - [x] GraphQL data source — `DataSource.GraphQL` adapter (query/mutation/cursor/filter/sort)
 
+### v1.1 - AG Grid Parity Phase A (2026-03-20)
+- [x] Status Bar (bottom bar: total rows, selected count, filtered count, range summary)
+- [x] Loading Overlay (spinner + text during data fetch)
+- [x] Empty State Overlay (icon + message when no rows)
+- [x] Cell Flashing (CSS animation on value change: up/down/changed)
+- [x] Row Animation (CSS slide-in/slide-out on add/remove)
+- [x] Full-width Row (row spanning all columns with custom content)
+
 ## 📊 Implementation Status (Current)
 
 | Item | Count |
 |------|-------|
-| Total Features | 78 |
-| Completed | 78 (100%) |
-| Version | v1.0.0 |
-| Versions Shipped | v0.1 ~ v1.0 |
+| Total Features | 84 |
+| Completed | 84 (100%) |
+| Version | v1.1.0 |
+| Versions Shipped | v0.1 ~ v1.1 |
 | Tests | 473 total (416 passing, 57 DB-env dependent) |
 | Data Source Adapters | 5 (InMemory, Ecto, REST, RawTable, GraphQL) |
+| AG Grid Parity | 31/39 (79%) |
 
 ## 📁 Project Structure
 

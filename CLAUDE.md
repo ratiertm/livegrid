@@ -113,6 +113,18 @@ Plan 문서만 있던 9개 기능의 코드+브라우저 검증 결과. **전부
 | Multi-DB drivers | ✅ 신규 구현 | `postgrex`, `myxql`, `tds` optional deps + Ecto 어댑터 호환 |
 | GraphQL data source | ✅ 신규 구현 | `DataSource.GraphQL` 어댑터 (Req 기반, query/mutation/cursor 지원) |
 
+## ✅ v1.1 AG Grid Parity — Phase A (2026-03-20)
+
+| 기능 | 상태 | 구현 내용 |
+|------|------|----------|
+| Status Bar | ✅ 신규 구현 | `.lv-grid__status-bar` (총 행수/선택/필터/변경/Range Summary) |
+| Loading Overlay | ✅ 신규 구현 | `.lv-grid__overlay--loading` 스피너 + 텍스트 |
+| Empty State Overlay | ✅ 신규 구현 | `.lv-grid__overlay--empty` 아이콘 + 메시지 |
+| Cell Flashing | ✅ 신규 구현 | CSS `@keyframes` flash-up/down/changed (값 변경 하이라이트) |
+| Row Animation | ✅ 신규 구현 | CSS `@keyframes` row-enter/leave (행 추가/삭제 애니메이션) |
+| Quick Filter | ✅ 이미 구현 | `global_search` UI + 5개 어댑터 전부 지원 |
+| Full-width Row | ✅ 신규 구현 | `Grid.set_full_width_row/3` API + `.lv-grid__row--full-width` CSS |
+
 ## 📋 작업 문서 위치
 - 현재 진행 중인 작업 계획: `.claude/tasks/current/`
 - 완료된 작업 기록: `.claude/tasks/done/`

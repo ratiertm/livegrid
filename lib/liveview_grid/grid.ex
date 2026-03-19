@@ -503,6 +503,61 @@ defmodule LiveViewGrid.Grid do
     end
   end
 
+  # ── Status Bar Data ──
+
+  @doc "Status Bar에 표시할 집계 데이터를 반환합니다."
+  @spec status_bar_data(t()) :: map()
+  def status_bar_data(grid) do
+    total = grid.state.pagination.total_rows
+    selected = length(grid.state.selection.selected_ids)
+    filtered = filtered_count(grid)
+    changed = map_size(grid.state.row_statuses)
+    range = cell_range_summary(grid)
+
+    %{
+      total: total,
+      selected: selected,
+      filtered: filtered,
+      changed: changed,
+      range_summary: range
+    }
+  end
+
+  # ── Cell Flashing ──
+
+  @doc "셀 값 변경을 감지하여 flash 상태를 반환합니다. :up, :down, :changed, nil"
+  @spec cell_flash_status(any(), any()) :: :up | :down | :changed | nil
+  def cell_flash_status(old_value, new_value) when old_value == new_value, do: nil
+  def cell_flash_status(old_value, new_value) when is_number(old_value) and is_number(new_value) do
+    if new_value > old_value, do: :up, else: :down
+  end
+  def cell_flash_status(_old, _new), do: :changed
+
+  # ── Full-width Row ──
+
+  @doc "특정 행을 full-width row로 설정합니다."
+  @spec set_full_width_row(t(), any(), String.t()) :: t()
+  def set_full_width_row(grid, row_id, content) do
+    full_width_rows = Map.put(grid.state.full_width_rows, row_id, content)
+    put_in(grid.state.full_width_rows, full_width_rows)
+  end
+
+  @doc "full-width row 설정을 해제합니다."
+  @spec remove_full_width_row(t(), any()) :: t()
+  def remove_full_width_row(grid, row_id) do
+    full_width_rows = Map.delete(grid.state.full_width_rows, row_id)
+    put_in(grid.state.full_width_rows, full_width_rows)
+  end
+
+  @doc "해당 행이 full-width row인지 확인합니다."
+  @spec full_width_row?(t(), any()) :: {boolean(), String.t() | nil}
+  def full_width_row?(grid, row_id) do
+    case Map.get(grid.state.full_width_rows, row_id) do
+      nil -> {false, nil}
+      content -> {true, content}
+    end
+  end
+
   # ── Dataset Merge (appendData) ──
 
   @doc "외부 데이터를 현재 Grid 데이터에 병합(추가)합니다."
@@ -1429,7 +1484,13 @@ defmodule LiveViewGrid.Grid do
       # Per-row Heights (extendsizetype)
       row_heights: %{},
       # Cell Locking (concurrent edit conflict prevention)
-      locked_cells: %{}
+      locked_cells: %{},
+      # v1.1: Loading state for overlay
+      loading: false,
+      # v1.1: Full-width rows (row_id => content string)
+      full_width_rows: %{},
+      # v1.1: Row animation tracking (row_id => :entering | :leaving)
+      row_animations: %{}
     }
   end
 

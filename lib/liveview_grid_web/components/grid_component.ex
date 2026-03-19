@@ -910,8 +910,22 @@ defmodule LiveviewGridWeb.GridComponent do
         </div>
       <% else %>
         <!-- 기본 Body (페이징 방식) -->
-        <div class={"lv-grid__body #{if Map.get(@grid.options, :autofit_type) == :row, do: "lv-grid__body--autofit"}"}>
+        <div class={"lv-grid__body #{if Map.get(@grid.options, :autofit_type) == :row, do: "lv-grid__body--autofit"}"} style="position: relative;">
+          <%!-- v1.1: Loading Overlay --%>
+          <%= if @grid.state.loading do %>
+            <div class="lv-grid__overlay lv-grid__overlay--loading">
+              <div class="lv-grid__overlay-spinner"></div>
+              <span class="lv-grid__overlay-text">데이터를 불러오는 중...</span>
+            </div>
+          <% end %>
           <% p_data = Grid.visible_data(@grid) %>
+          <%!-- v1.1: Empty State Overlay --%>
+          <%= if length(p_data) == 0 and not @grid.state.loading do %>
+            <div class="lv-grid__overlay lv-grid__overlay--empty">
+              <span class="lv-grid__overlay-icon">📋</span>
+              <span class="lv-grid__overlay-message">표시할 데이터가 없습니다</span>
+            </div>
+          <% end %>
           <% p_row_id_to_pos = p_data |> Enum.with_index() |> Enum.map(fn {r, i} -> {Map.get(r, :id), i} end) |> Enum.reject(fn {k, _} -> is_nil(k) end) |> Map.new() %>
           <% merge_skip_map = Grid.build_merge_skip_map(@grid) %>
           <% merge_regions = @grid.state.merge_regions %>
@@ -947,8 +961,18 @@ defmodule LiveviewGridWeb.GridComponent do
             <% else %>
               <!-- Data Row (normal / tree) -->
               <% per_row_h = Map.get(@grid.state.row_heights, Map.get(row, :id)) %>
+              <% row_anim = Map.get(@grid.state.row_animations, Map.get(row, :id)) %>
+              <% {is_full_width, fw_content} = Grid.full_width_row?(@grid, Map.get(row, :id)) %>
+              <%= if is_full_width do %>
+                <%!-- v1.1: Full-width Row --%>
+                <div class="lv-grid__row lv-grid__row--full-width" data-row-id={Map.get(row, :id)}>
+                  <div class="lv-grid__cell lv-grid__cell--full-width">
+                    <%= fw_content %>
+                  </div>
+                </div>
+              <% else %>
               <div
-                class={"lv-grid__row #{if Map.get(row, :id) in @grid.state.selection.selected_ids, do: "lv-grid__row--selected"} #{if Map.get(@grid.state.row_statuses, Map.get(row, :id)) == :deleted, do: "lv-grid__row--deleted"} #{if @grid.state.editing_row == Map.get(row, :id), do: "lv-grid__row--editing"}"}
+                class={"lv-grid__row #{if Map.get(row, :id) in @grid.state.selection.selected_ids, do: "lv-grid__row--selected"} #{if Map.get(@grid.state.row_statuses, Map.get(row, :id)) == :deleted, do: "lv-grid__row--deleted"} #{if @grid.state.editing_row == Map.get(row, :id), do: "lv-grid__row--editing"} #{if row_anim == :entering, do: "lv-grid__row--entering"} #{if row_anim == :leaving, do: "lv-grid__row--leaving"}"}
                 style={if per_row_h, do: "min-height: #{per_row_h}px;"}
                 data-row-id={Map.get(row, :id)}
                 id={if Map.get(@grid.options, :row_reorder), do: "row-reorder-#{Map.get(row, :id)}"}
@@ -1034,10 +1058,48 @@ defmodule LiveviewGridWeb.GridComponent do
                   <% end %>
                 <% end %>
               </div>
+              <% end %>
             <% end %>
           <% end %>
         </div>
       <% end %>
+
+      <%!-- v1.1: Status Bar --%>
+      <div class="lv-grid__status-bar">
+        <div class="lv-grid__status-bar-left">
+          <span class="lv-grid__status-bar-item">
+            총 <strong><%= @grid.state.pagination.total_rows %></strong>행
+          </span>
+          <%= if length(@grid.state.selection.selected_ids) > 0 do %>
+            <div class="lv-grid__status-bar-separator"></div>
+            <span class="lv-grid__status-bar-item" style="color: var(--lv-grid-primary);">
+              <strong><%= length(@grid.state.selection.selected_ids) %></strong>개 선택
+            </span>
+          <% end %>
+          <%= if @grid.state.global_search != "" or map_size(@grid.state.filters) > 0 do %>
+            <div class="lv-grid__status-bar-separator"></div>
+            <span class="lv-grid__status-bar-item" style="color: var(--lv-grid-warning);">
+              <strong><%= Grid.filtered_count(@grid) %></strong>개 필터됨
+            </span>
+          <% end %>
+        </div>
+        <div class="lv-grid__status-bar-center">
+          <%= if (range_summary = Grid.cell_range_summary(@grid)) do %>
+            <span class="lv-grid__status-bar-item">Count: <strong><%= range_summary.count %></strong></span>
+            <%= if range_summary.numeric_count > 0 do %>
+              <span class="lv-grid__status-bar-item">Sum: <strong><%= format_summary_number(range_summary.sum) %></strong></span>
+              <span class="lv-grid__status-bar-item">Avg: <strong><%= format_summary_number(range_summary.avg) %></strong></span>
+            <% end %>
+          <% end %>
+        </div>
+        <div class="lv-grid__status-bar-right">
+          <%= if map_size(@grid.state.row_statuses) > 0 do %>
+            <span class="lv-grid__status-bar-item" style="color: var(--lv-grid-warning);">
+              <strong><%= map_size(@grid.state.row_statuses) %></strong>건 변경됨
+            </span>
+          <% end %>
+        </div>
+      </div>
 
       <!-- 디버깅 -->
       <%= if @grid.options.debug do %>
