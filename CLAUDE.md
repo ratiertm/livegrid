@@ -20,6 +20,7 @@ liveview_grid/
 │   │   ├── data_source/
 │   │   │   ├── ecto.ex                   # Ecto DB 어댑터
 │   │   │   ├── rest.ex                   # REST API 어댑터
+│   │   │   ├── graphql.ex                # GraphQL 어댑터 (v1.0)
 │   │   │   └── in_memory.ex              # InMemory 어댑터
 │   │   └── operations/
 │   │       ├── sorting.ex                # 정렬 (null 처리 포함)
@@ -109,8 +110,8 @@ Plan 문서만 있던 9개 기능의 코드+브라우저 검증 결과. **전부
 | Cell locking | ✅ 신규 구현 | `Grid.lock_cell/4`, `unlock_cell/3`, `cell_locked?/3` API + `state.locked_cells` |
 | Cursor pagination | ✅ 신규 구현 | REST 어댑터 `state.pagination.cursor` 지원, `next_cursor_key` 응답 매핑 |
 | Large dataset streaming | ✅ 신규 구현 | Ecto 어댑터 `stream_data/4` (`Repo.stream` max_rows: 500) |
-| Multi-DB drivers | ⏳ Roadmap | 외부 패키지 의존성 (postgrex, myxql 등) |
-| GraphQL data source | ⏳ Roadmap | 별도 어댑터 모듈 필요 |
+| Multi-DB drivers | ✅ 신규 구현 | `postgrex`, `myxql`, `tds` optional deps + Ecto 어댑터 호환 |
+| GraphQL data source | ✅ 신규 구현 | `DataSource.GraphQL` 어댑터 (Req 기반, query/mutation/cursor 지원) |
 
 ## 📋 작업 문서 위치
 - 현재 진행 중인 작업 계획: `.claude/tasks/current/`

@@ -1,7 +1,7 @@
 defmodule LiveviewGrid.MixProject do
   use Mix.Project
 
-  @version "0.7.0"
+  @version "1.0.0"
 
   def project do
     [
@@ -64,7 +64,11 @@ defmodule LiveviewGrid.MixProject do
       # DBMS Integration (v0.3)
       {:ecto_sql, "~> 3.11"},
       {:ecto_sqlite3, "~> 0.17"},
-      # REST API Integration (v0.5)
+      # Multi-DB Drivers (v1.0) — optional, add to your project's mix.exs
+      {:postgrex, "~> 0.19", optional: true},
+      {:myxql, "~> 0.7", optional: true},
+      {:tds, "~> 2.3", optional: true},
+      # REST & GraphQL Integration (v0.5 / v1.0) — GraphQL uses Req for HTTP
       {:req, "~> 0.5"},
       # Documentation
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}
@@ -120,7 +124,8 @@ defmodule LiveviewGrid.MixProject do
           LiveViewGrid.DataSource.InMemory,
           LiveViewGrid.DataSource.Ecto,
           LiveViewGrid.DataSource.Ecto.QueryBuilder,
-          LiveViewGrid.DataSource.REST
+          LiveViewGrid.DataSource.REST,
+          LiveViewGrid.DataSource.GraphQL
         ],
         "Web Components": [
           LiveviewGridWeb.GridComponent

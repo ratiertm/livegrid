@@ -148,23 +148,20 @@ open doc/index.html
 - [x] Cursor-based pagination (REST adapter cursor support alongside offset)
 - [x] Large dataset streaming (Ecto `Repo.stream` for memory-efficient processing)
 
+### v1.0 - Enterprise Data Integration (2026-03-19)
+- [x] Multi-DB drivers — PostgreSQL (`postgrex`), MySQL (`myxql`), MSSQL (`tds`) as optional deps
+- [x] GraphQL data source — `DataSource.GraphQL` adapter (query/mutation/cursor/filter/sort)
+
 ## 📊 Implementation Status (Current)
 
 | Item | Count |
 |------|-------|
-| Total Features | 76 |
-| Completed | 76 (100%) |
-| Versions Shipped | v0.1 ~ v0.9 |
+| Total Features | 78 |
+| Completed | 78 (100%) |
+| Version | v1.0.0 |
+| Versions Shipped | v0.1 ~ v1.0 |
 | Tests | 473 total (416 passing, 57 DB-env dependent) |
-| Phase 2 (v0.9) | 6/6 검증 완료 (2026-03-19) |
-| Plan Features | 9/9 구현 확인 (2026-03-19) |
-| v0.9 Features | 5/7 구현 (2 Roadmap) |
-
-## 🗺️ Roadmap (Not Yet Implemented)
-
-### v1.0 - Enterprise Data
-- [ ] Multi-DB drivers - PostgreSQL (`postgrex`), MySQL/MariaDB (`myxql`), MSSQL, Oracle
-- [ ] GraphQL data source support
+| Data Source Adapters | 5 (InMemory, Ecto, REST, RawTable, GraphQL) |
 
 ## 📁 Project Structure
 
@@ -180,6 +177,7 @@ lib/
 │   │   ├── ecto/
 │   │   │   └── query_builder.ex # SQL query builder
 │   │   ├── rest.ex             # REST API adapter (v0.5)
+│   │   ├── graphql.ex          # GraphQL adapter (v1.0)
 │   │   └── raw_table.ex        # Raw table adapter (v0.7)
 │   ├── operations/
 │   │   ├── sorting.ex          # Sorting engine (v0.1)
