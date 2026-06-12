@@ -1507,4 +1507,81 @@ defmodule LiveviewGridWeb.GridComponent.EventHandlers do
         end
     end
   end
+
+  # ── v1.2: Set Filter ──
+
+  @doc "Set Filter를 적용한다 (컬럼의 체크박스 값 목록 필터)."
+  def handle_set_filter(%{"field" => field, "checked" => checked_json}, socket) do
+    grid = socket.assigns.grid
+    field_atom = String.to_atom(field)
+
+    checked_map = case Jason.decode(checked_json) do
+      {:ok, map} -> map
+      _ -> %{}
+    end
+
+    updated_grid = Grid.set_set_filter(grid, field_atom, checked_map)
+    {:noreply, assign(socket, grid: updated_grid)}
+  end
+
+  @doc "Set Filter를 해제한다."
+  def handle_clear_set_filter(%{"field" => field}, socket) do
+    grid = socket.assigns.grid
+    field_atom = String.to_atom(field)
+    updated_grid = Grid.clear_set_filter(grid, field_atom)
+    {:noreply, assign(socket, grid: updated_grid)}
+  end
+
+  # ── v1.2: Multi Filter ──
+
+  @doc "Multi Filter 조건을 추가한다."
+  def handle_add_multi_condition(%{"field" => field}, socket) do
+    grid = socket.assigns.grid
+    field_atom = String.to_atom(field)
+    existing = Map.get(grid.state[:multi_filters] || %{}, field_atom, [])
+    new_cond = %{id: System.unique_integer([:positive]), operator: :contains, value: ""}
+    updated_grid = Grid.set_multi_filter(grid, field_atom, existing ++ [new_cond])
+    {:noreply, assign(socket, grid: updated_grid)}
+  end
+
+  @doc "Multi Filter 조건을 업데이트한다."
+  def handle_update_multi_condition(params, socket) do
+    grid = socket.assigns.grid
+    field_atom = String.to_atom(params["field"])
+    cond_id = String.to_integer(params["id"])
+    existing = Map.get(grid.state[:multi_filters] || %{}, field_atom, [])
+
+    updated = Enum.map(existing, fn c ->
+      if c.id == cond_id do
+        c
+        |> then(fn c -> if params["operator"], do: Map.put(c, :operator, String.to_atom(params["operator"])), else: c end)
+        |> then(fn c -> if params["value"], do: Map.put(c, :value, params["value"]), else: c end)
+      else
+        c
+      end
+    end)
+
+    updated_grid = Grid.set_multi_filter(grid, field_atom, updated)
+    {:noreply, assign(socket, grid: updated_grid)}
+  end
+
+  @doc "Multi Filter 조건을 제거한다."
+  def handle_remove_multi_condition(%{"field" => field, "id" => id}, socket) do
+    grid = socket.assigns.grid
+    field_atom = String.to_atom(field)
+    cond_id = String.to_integer(id)
+    existing = Map.get(grid.state[:multi_filters] || %{}, field_atom, [])
+    updated = Enum.reject(existing, &(&1.id == cond_id))
+    updated_grid = Grid.set_multi_filter(grid, field_atom, updated)
+    {:noreply, assign(socket, grid: updated_grid)}
+  end
+
+  # ── v1.2: Filters Tool Panel ──
+
+  @doc "Filters Tool Panel을 토글한다."
+  def handle_toggle_filters_panel(_params, socket) do
+    grid = socket.assigns.grid
+    updated_grid = Grid.toggle_filters_panel(grid)
+    {:noreply, assign(socket, grid: updated_grid)}
+  end
 end

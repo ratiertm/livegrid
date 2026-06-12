@@ -37,8 +37,24 @@ defmodule LiveviewGridWeb.GridComponent do
     {:ok, assign(socket, :show_config_modal, false)}
   end
 
-  @doc "부모 LiveView에서 전달된 assigns를 Grid 상태로 변환한다. 초기 생성 또는 기존 Grid 업데이트를 처리한다."
+  @doc """
+  부모 LiveView에서 전달된 assigns를 Grid 상태로 변환한다. 초기 생성 또는 기존 Grid 업데이트를 처리한다.
+
+  `delta:` assign이 전달되면 (실시간 이벤트 — `LiveViewGrid.Realtime` 경유)
+  전체 상태 머지/파이프라인 재실행 없이 `LiveViewGrid.Delta.apply_event/2`만 수행한다.
+
+      send_update(GridComponent, id: grid_id, delta: event)
+  """
   @impl true
+  def update(%{delta: event}, %{assigns: %{grid: grid}} = socket) do
+    {:ok, assign(socket, grid: LiveViewGrid.Delta.apply_event(grid, event))}
+  end
+
+  def update(%{delta: _event}, socket) do
+    # 아직 grid가 마운트되지 않은 상태로 delta가 도착 — 초기 데이터에 곧 반영되므로 무시
+    {:ok, socket}
+  end
+
   def update(assigns, socket) do
     new_options = Map.get(assigns, :options, %{})
     data_source = Map.get(assigns, :data_source, nil)
@@ -359,6 +375,36 @@ defmodule LiveviewGridWeb.GridComponent do
   @impl true
   def handle_event("copy_cell_range", params, socket),
     do: EventHandlers.handle_copy_cell_range(params, socket)
+
+  # ── v1.2: Set Filter ──
+
+  @impl true
+  def handle_event("grid_set_filter", params, socket),
+    do: EventHandlers.handle_set_filter(params, socket)
+
+  @impl true
+  def handle_event("grid_clear_set_filter", params, socket),
+    do: EventHandlers.handle_clear_set_filter(params, socket)
+
+  # ── v1.2: Multi Filter ──
+
+  @impl true
+  def handle_event("grid_add_multi_condition", params, socket),
+    do: EventHandlers.handle_add_multi_condition(params, socket)
+
+  @impl true
+  def handle_event("grid_update_multi_condition", params, socket),
+    do: EventHandlers.handle_update_multi_condition(params, socket)
+
+  @impl true
+  def handle_event("grid_remove_multi_condition", params, socket),
+    do: EventHandlers.handle_remove_multi_condition(params, socket)
+
+  # ── v1.2: Filters Tool Panel ──
+
+  @impl true
+  def handle_event("grid_toggle_filters_panel", params, socket),
+    do: EventHandlers.handle_toggle_filters_panel(params, socket)
 
   # ── Config Modal Events ──
 
@@ -932,11 +978,11 @@ defmodule LiveviewGridWeb.GridComponent do
           <% suppress_map = build_suppress_map(p_data, @grid.columns) %>
           <%= for {row, row_num} <- with_row_numbers(p_data, row_number_offset(@grid)) do %>
             <%= if Map.get(row, :_row_type) == :group_header do %>
-              <!-- Group Header Row -->
-              <div class={"lv-grid__row lv-grid__row--group-header lv-grid__row--group-depth-#{row._group_depth}"}>
+              <!-- Group Header Row (v1.2: Enhanced Group Cell Renderer) -->
+              <div class={"lv-grid__row lv-grid__row--group-header lv-grid__row--group-depth-#{row._group_depth} #{if @grid.options[:group_cell_renderer], do: "lv-grid__row--group-enhanced"}"}>
                 <div class="lv-grid__cell lv-grid__group-header-cell" style={"padding-left: #{16 + row._group_depth * 24}px;"}>
                   <button
-                    class="lv-grid__tree-toggle"
+                    class="lv-grid__group-toggle"
                     phx-click="grid_toggle_group"
                     phx-value-group-key={row._group_key}
                     phx-target={@myself}
@@ -944,9 +990,13 @@ defmodule LiveviewGridWeb.GridComponent do
                     <%= if row._group_expanded, do: "▼", else: "▶" %>
                   </button>
                   <span class="lv-grid__group-label">
-                    <%= row._group_value %>
+                    <%= if @grid.options[:group_cell_renderer] do %>
+                      <strong><%= row._group_field %></strong>: <%= row._group_value %>
+                    <% else %>
+                      <%= row._group_value %>
+                    <% end %>
                   </span>
-                  <span class="lv-grid__group-count">(<%= row._group_count %>)</span>
+                  <span class="lv-grid__group-count">(<%= row._group_count %>건)</span>
                   <%= if map_size(row._group_aggregates) > 0 do %>
                     <span class="lv-grid__group-aggregates">
                       <%= for {field, value} <- row._group_aggregates do %>

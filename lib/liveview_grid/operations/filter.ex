@@ -380,6 +380,83 @@ defmodule LiveViewGrid.Filter do
   end
   defp to_date(_), do: nil
 
+  # ── Set Filter (v1.2 - Phase B) ──
+
+  @doc """
+  Set Filter 적용.
+
+  set_filters는 %{field_atom => %{"value_string" => true/false}} 형태.
+  체크된 값만 허용하고, 모두 체크이면 필터 없음으로 처리.
+
+  ## Examples
+
+      iex> data = [%{status: "Active"}, %{status: "Inactive"}, %{status: "Pending"}]
+      iex> Filter.apply_set_filter(data, %{status: %{"Active" => true, "Inactive" => false, "Pending" => true}})
+      [%{status: "Active"}, %{status: "Pending"}]
+  """
+  @spec apply_set_filter(data :: list(map()), set_filters :: map()) :: list(map())
+  def apply_set_filter(data, set_filters) when is_list(data) and is_map(set_filters) do
+    Enum.reduce(set_filters, data, fn {field, checked_map}, acc ->
+      allowed =
+        checked_map
+        |> Enum.filter(fn {_k, v} -> v end)
+        |> Enum.map(fn {k, _v} -> k end)
+        |> MapSet.new()
+
+      # 전부 선택 = 필터 없음
+      if MapSet.size(allowed) == map_size(checked_map) do
+        acc
+      else
+        Enum.filter(acc, fn row ->
+          val = Map.get(row, field) |> to_string()
+          MapSet.member?(allowed, val)
+        end)
+      end
+    end)
+  end
+  def apply_set_filter(data, _), do: data
+
+  @doc """
+  컬럼의 고유 값 목록을 추출한다 (Set Filter 드롭다운용).
+  """
+  @spec unique_values(data :: list(map()), field :: atom()) :: list(any())
+  def unique_values(data, field) when is_list(data) and is_atom(field) do
+    data
+    |> Enum.map(&Map.get(&1, field))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> Enum.sort_by(&to_string/1)
+  end
+
+  # ── Multi Filter (v1.2 - Phase B) ──
+
+  @doc """
+  Multi Filter 적용.
+
+  한 컬럼에 여러 조건을 AND로 결합하여 필터링한다.
+
+  multi_filters는 %{field_atom => [%{operator: atom, value: string}, ...]} 형태.
+  """
+  @spec apply_multi_filter(data :: list(map()), multi_filters :: map(), columns :: list(map())) :: list(map())
+  def apply_multi_filter(data, multi_filters, columns) when is_list(data) and is_map(multi_filters) do
+    column_map = Map.new(columns, fn col -> {col.field, col} end)
+
+    Enum.reduce(multi_filters, data, fn {field, conditions}, acc ->
+      active = Enum.filter(conditions, fn c -> c[:value] != nil and c[:value] != "" end)
+
+      if Enum.empty?(active) do
+        acc
+      else
+        Enum.filter(acc, fn row ->
+          Enum.all?(active, fn condition ->
+            match_condition?(row, %{field: field, operator: condition.operator, value: condition.value}, column_map)
+          end)
+        end)
+      end
+    end)
+  end
+  def apply_multi_filter(data, _, _), do: data
+
   defp to_number(value) when is_integer(value), do: value * 1.0
   defp to_number(value) when is_float(value), do: value
   defp to_number(value) when is_binary(value) do

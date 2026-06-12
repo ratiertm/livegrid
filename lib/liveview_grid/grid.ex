@@ -221,17 +221,28 @@ defmodule LiveViewGrid.Grid do
 
   data_source가 설정된 경우 adapter를 통해 데이터를 가져옵니다.
   설정되지 않은 경우 기존 InMemory 파이프라인을 사용합니다.
+
+  `view_cache`가 있고 fingerprint가 현재 상태와 일치하면 캐시된 행을 반환하여
+  filter→sort→pagination 파이프라인 재실행을 생략합니다. (실시간 delta 갱신용 — `LiveViewGrid.Delta`)
   """
   @spec visible_data(grid :: t()) :: list(map())
   def visible_data(%{data_source: {module, config}, state: state, options: options, columns: columns}) do
     {rows, _total, _filtered} = module.fetch_data(config, state, options, columns)
     rows
   end
-  def visible_data(%{data: data, columns: columns, state: state, options: options}) do
+  def visible_data(%{view_cache: %{rows: rows, fingerprint: fp}} = grid) when is_list(rows) do
+    if fp == view_fingerprint(grid), do: rows, else: compute_visible_data(grid)
+  end
+  def visible_data(grid), do: compute_visible_data(grid)
+
+  defp compute_visible_data(%{data: data, columns: columns, state: state, options: options}) do
     searched = apply_global_search(data, state.global_search, columns)
     filtered = apply_filters(searched, state.filters, columns)
     advanced = apply_advanced_filters(filtered, state.advanced_filters, columns)
-    with_new = ensure_new_rows_included(advanced, data, state.row_statuses)
+    # v1.2: Set Filter + Multi Filter
+    set_filtered = apply_set_filters(advanced, state[:set_filters] || %{})
+    multi_filtered = apply_multi_filters(set_filtered, state[:multi_filters] || %{}, columns)
+    with_new = ensure_new_rows_included(multi_filtered, data, state.row_statuses)
     sorted = apply_sort(with_new, state.sort, columns)
 
     # v0.7: Grouping / Tree 적용 (pagination 전에)
@@ -245,6 +256,46 @@ defmodule LiveViewGrid.Grid do
     end
   end
 
+  # ── View Cache (실시간 최소비용 갱신) ──
+
+  # 가시 행 결과에 영향을 주지 않는 state 키 — fingerprint에서 제외.
+  # 제외 누락은 불필요한 재계산(안전), 잘못된 제외는 stale 뷰(위험)이므로 보수적으로 선정.
+  @non_view_state_keys [
+    :selection, :editing, :editing_row, :cell_errors, :show_status_column,
+    :column_widths, :column_order, :edit_history, :redo_stack, :cell_range,
+    :merge_regions, :row_heights, :locked_cells, :show_filter_row,
+    :show_advanced_filter, :show_filters_panel, :loading, :full_width_rows,
+    :row_animations
+  ]
+
+  @doc """
+  현재 파이프라인 결과를 view_cache에 저장합니다 (data_source 모드에서는 no-op).
+
+  캐시는 fingerprint(데이터 + 뷰 영향 상태 + 옵션)와 함께 저장되어,
+  이후 어떤 경로로든 상태가 바뀌면 자동으로 무효 판정됩니다.
+  """
+  @spec materialize(grid :: t()) :: t()
+  def materialize(%{data_source: {_module, _config}} = grid), do: grid
+  def materialize(grid) do
+    put_view_cache(grid, compute_visible_data(grid))
+  end
+
+  @doc "주어진 행 리스트를 현재 fingerprint와 함께 view_cache로 저장합니다."
+  @spec put_view_cache(grid :: t(), rows :: list(map())) :: t()
+  def put_view_cache(grid, rows) when is_list(rows) do
+    Map.put(grid, :view_cache, %{rows: rows, fingerprint: view_fingerprint(grid)})
+  end
+
+  @doc "view_cache를 제거합니다. 다음 렌더링 시 파이프라인이 재실행됩니다."
+  @spec invalidate_view_cache(grid :: t()) :: t()
+  def invalidate_view_cache(grid), do: Map.delete(grid, :view_cache)
+
+  @doc false
+  @spec view_fingerprint(grid :: t()) :: tuple()
+  def view_fingerprint(%{data: data, state: state, options: options}) do
+    {data, Map.drop(state, @non_view_state_keys), options}
+  end
+
   @doc """
   Virtual Scroll용 전체 데이터 (정렬만 적용)
   """
@@ -254,6 +305,8 @@ defmodule LiveViewGrid.Grid do
     |> apply_global_search(state.global_search, columns)
     |> apply_filters(state.filters, columns)
     |> apply_advanced_filters(state.advanced_filters, columns)
+    |> apply_set_filters(state[:set_filters] || %{})
+    |> apply_multi_filters(state[:multi_filters] || %{}, columns)
     |> ensure_new_rows_included(data, state.row_statuses)
     |> apply_sort(state.sort, columns)
   end
@@ -665,6 +718,76 @@ defmodule LiveViewGrid.Grid do
   @spec has_changes?(grid :: t()) :: boolean()
   def has_changes?(grid) do
     map_size(grid.state.row_statuses) > 0
+  end
+
+  # ── v1.2: Set Filter API ──
+
+  @doc """
+  Set Filter를 설정한다. 해당 필드의 허용 값 맵을 지정한다.
+
+  ## Examples
+
+      Grid.set_set_filter(grid, :status, %{"Active" => true, "Inactive" => false})
+  """
+  @spec set_set_filter(grid :: t(), field :: atom(), checked_map :: map()) :: t()
+  def set_set_filter(grid, field, checked_map) when is_atom(field) and is_map(checked_map) do
+    set_filters = Map.put(grid.state[:set_filters] || %{}, field, checked_map)
+    grid
+    |> put_in([:state, :set_filters], set_filters)
+    |> put_in([:state, :pagination, :current_page], 1)
+  end
+
+  @doc "Set Filter를 해제한다."
+  @spec clear_set_filter(grid :: t(), field :: atom()) :: t()
+  def clear_set_filter(grid, field) when is_atom(field) do
+    set_filters = Map.delete(grid.state[:set_filters] || %{}, field)
+    put_in(grid, [:state, :set_filters], set_filters)
+  end
+
+  @doc "모든 Set Filter를 초기화한다."
+  @spec clear_all_set_filters(grid :: t()) :: t()
+  def clear_all_set_filters(grid) do
+    put_in(grid, [:state, :set_filters], %{})
+  end
+
+  @doc "컬럼의 고유 값 목록을 반환한다 (Set Filter 드롭다운용)."
+  @spec unique_column_values(grid :: t(), field :: atom()) :: list(any())
+  def unique_column_values(grid, field) when is_atom(field) do
+    LiveViewGrid.Filter.unique_values(grid.data, field)
+  end
+
+  # ── v1.2: Multi Filter API ──
+
+  @doc """
+  Multi Filter 조건을 설정한다.
+
+  ## Examples
+
+      conditions = [%{operator: :contains, value: "test"}, %{operator: :starts_with, value: "A"}]
+      Grid.set_multi_filter(grid, :name, conditions)
+  """
+  @spec set_multi_filter(grid :: t(), field :: atom(), conditions :: list(map())) :: t()
+  def set_multi_filter(grid, field, conditions) when is_atom(field) and is_list(conditions) do
+    multi_filters = Map.put(grid.state[:multi_filters] || %{}, field, conditions)
+    grid
+    |> put_in([:state, :multi_filters], multi_filters)
+    |> put_in([:state, :pagination, :current_page], 1)
+  end
+
+  @doc "Multi Filter를 해제한다."
+  @spec clear_multi_filter(grid :: t(), field :: atom()) :: t()
+  def clear_multi_filter(grid, field) when is_atom(field) do
+    multi_filters = Map.delete(grid.state[:multi_filters] || %{}, field)
+    put_in(grid, [:state, :multi_filters], multi_filters)
+  end
+
+  # ── v1.2: Filters Tool Panel API ──
+
+  @doc "Filters Tool Panel 표시/숨기기를 토글한다."
+  @spec toggle_filters_panel(grid :: t()) :: t()
+  def toggle_filters_panel(grid) do
+    current = grid.state[:show_filters_panel] || false
+    put_in(grid, [:state, :show_filters_panel], !current)
   end
 
   # ── v0.7: Grouping API ──
@@ -1485,6 +1608,12 @@ defmodule LiveViewGrid.Grid do
       row_heights: %{},
       # Cell Locking (concurrent edit conflict prevention)
       locked_cells: %{},
+      # v1.2: Set Filter (per-column value selection)
+      set_filters: %{},
+      # v1.2: Multi Filter (per-column multiple conditions)
+      multi_filters: %{},
+      # v1.2: Filters Tool Panel visibility
+      show_filters_panel: false,
       # v1.1: Loading state for overlay
       loading: false,
       # v1.1: Full-width rows (row_id => content string)
@@ -1583,6 +1712,18 @@ defmodule LiveViewGrid.Grid do
     LiveViewGrid.Filter.apply_advanced(data, adv, columns)
   end
   defp apply_advanced_filters(data, _, _columns), do: data
+
+  # v1.2: Set Filter
+  defp apply_set_filters(data, set_filters) when map_size(set_filters) == 0, do: data
+  defp apply_set_filters(data, set_filters) do
+    LiveViewGrid.Filter.apply_set_filter(data, set_filters)
+  end
+
+  # v1.2: Multi Filter
+  defp apply_multi_filters(data, multi_filters, _columns) when map_size(multi_filters) == 0, do: data
+  defp apply_multi_filters(data, multi_filters, columns) do
+    LiveViewGrid.Filter.apply_multi_filter(data, multi_filters, columns)
+  end
 
   defp apply_sort(data, nil, _columns), do: data
   defp apply_sort(data, %{field: field, direction: direction}, columns) do

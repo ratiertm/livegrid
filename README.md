@@ -160,17 +160,24 @@ open doc/index.html
 - [x] Row Animation (CSS slide-in/slide-out on add/remove)
 - [x] Full-width Row (row spanning all columns with custom content)
 
+### v1.2 - AG Grid Parity Phase B: Filter Advanced (2026-03-20)
+- [x] Set Filter (column value checkbox dropdown filter)
+- [x] Multi Filter (multiple AND conditions per column)
+- [x] Filters Tool Panel (sidebar panel for all column filters)
+- [x] Group Cell Renderer (enhanced group row: field name + value + count + aggregates)
+- [x] Filter Demo Page (/filter-demo with dedicated test grid)
+
 ## 📊 Implementation Status (Current)
 
 | Item | Count |
 |------|-------|
-| Total Features | 84 |
-| Completed | 84 (100%) |
-| Version | v1.1.0 |
-| Versions Shipped | v0.1 ~ v1.1 |
+| Total Features | 89 |
+| Completed | 89 (100%) |
+| Version | v1.2.0 |
+| Versions Shipped | v0.1 ~ v1.2 |
 | Tests | 473 total (416 passing, 57 DB-env dependent) |
 | Data Source Adapters | 5 (InMemory, Ecto, REST, RawTable, GraphQL) |
-| AG Grid Parity | 31/39 (79%) |
+| AG Grid Parity | 35/39 (90%) |
 
 ## 📁 Project Structure
 
@@ -331,6 +338,32 @@ grid = Grid.new(
     %{base_url: "https://api.example.com/users"}}
 )
 ```
+
+### Realtime Collaboration (v1.3) — 1-line adoption
+
+`mount/3`에서 `Realtime.enable/2` 한 줄이면 같은 그리드를 보는 모든 사용자에게
+편집 내용이 실시간 반영됩니다 (PubSub 구독 + 수신 + 로컬 편집 브로드캐스트 자동).
+
+```elixir
+def mount(_params, _session, socket) do
+  socket = LiveViewGrid.Realtime.enable(socket, "orders-grid")
+  {:ok, assign(socket, rows: load_orders())}
+end
+
+# render는 평소와 동일
+<.live_component module={LiveviewGridWeb.GridComponent}
+  id="orders-grid" data={@rows} columns={@columns} />
+```
+
+**최소비용 갱신 (Minimal-cost updates)** — 원격 변경 수신 시 `LiveViewGrid.Delta`가
+변경 필드가 활성 정렬/필터/검색/그룹에 관여하는지 판정합니다:
+
+- 관여하지 않으면 (대부분의 셀 편집) → filter→sort→pagination 파이프라인을 **건너뛰고**
+  가시 행 캐시(`view_cache`)만 in-place 패치 — O(visible rows)
+- 관여하면 → 캐시 무효화 후 다음 렌더링에서 1회만 재계산
+
+캐시는 fingerprint(데이터 + 뷰 영향 상태)로 검증되므로 어떤 경로로 상태가 바뀌어도
+stale 뷰가 생기지 않습니다. 데모: `/realtime-demo` (브라우저 2개로 열어 편집)
 
 ## 📖 API Documentation
 

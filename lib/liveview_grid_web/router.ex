@@ -34,6 +34,8 @@ defmodule LiveviewGridWeb.Router do
       live "/dbms-demo", DbmsDemoLive
       live "/api-demo", ApiDemoLive
       live "/advanced-demo", AdvancedDemoLive
+      live "/filter-demo", FilterDemoLive
+      live "/realtime-demo", RealtimeDemoLive
       live "/grid-config-demo", GridConfigDemoLive
       live "/builder", BuilderLive
       live "/api-keys", ApiKeyLive

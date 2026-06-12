@@ -92,6 +92,8 @@ defmodule LiveViewGrid.PubSubBridge do
   defp topic(grid_id), do: "grid:#{grid_id}"
 
   defp broadcast(grid_id, payload) do
+    # grid_id를 페이로드에 포함 — 수신 측(Realtime hook)이 send_update 대상을 식별
+    payload = Map.put(payload, :grid_id, grid_id)
     Phoenix.PubSub.broadcast(@pubsub, topic(grid_id), {:grid_event, payload})
   end
 end

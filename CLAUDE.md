@@ -125,6 +125,31 @@ Plan 문서만 있던 9개 기능의 코드+브라우저 검증 결과. **전부
 | Quick Filter | ✅ 이미 구현 | `global_search` UI + 5개 어댑터 전부 지원 |
 | Full-width Row | ✅ 신규 구현 | `Grid.set_full_width_row/3` API + `.lv-grid__row--full-width` CSS |
 
+## ✅ v1.2 AG Grid Parity Phase B — 필터 고도화 (2026-03-20)
+
+| 기능 | 상태 | 구현 내용 |
+|------|------|----------|
+| Set Filter | ✅ 신규 구현 | `Filter.apply_set_filter/2`, `Grid.set_set_filter/3`, 컬럼 값 체크박스 드롭다운 |
+| Multi Filter | ✅ 신규 구현 | `Filter.apply_multi_filter/3`, `Grid.set_multi_filter/3`, 한 컬럼 다중 AND 조건 |
+| Filters Tool Panel | ✅ 신규 구현 | `Grid.toggle_filters_panel/1`, 사이드바 전체 필터 패널 |
+| Group Cell Renderer | ✅ 신규 구현 | `group_cell_renderer: true` 옵션, 필드명+값+건수 enhanced 스타일 |
+| Filter Demo Page | ✅ 신규 구현 | `/filter-demo` 라우트, 사이드바 "Filter Advanced (v1.2)" 메뉴 |
+
+## ✅ v1.3 실시간 최소비용 갱신 + 1줄 차용 (2026-06-13)
+
+| 기능 | 상태 | 구현 내용 |
+|------|------|----------|
+| View Cache | ✅ 신규 구현 | `grid.ex` fingerprint 기반 `view_cache` — `materialize/1`, `put_view_cache/2`, `invalidate_view_cache/1`. 뷰 영향 상태가 동일하면 파이프라인 재실행 생략 |
+| Delta 적용 | ✅ 신규 구현 | `LiveViewGrid.Delta` — 변경 필드가 활성 정렬/필터/검색/그룹에 비관여 시 가시 행만 in-place 패치, 관여 시 캐시 무효화. `apply_to_rows/2` 부모 리스트 헬퍼 포함 |
+| Realtime 1줄 차용 | ✅ 신규 구현 | `LiveViewGrid.Realtime.enable/3` — attach_hook 기반. PubSub 구독 + 원격 delta 수신(send_update) + 로컬 편집 자동 브로드캐스트(`broadcast_local` 옵션) |
+| Component delta 경로 | ✅ 신규 구현 | `GridComponent.update(%{delta: event})` 분기 — `Grid.update_data` 전체 머지 없이 `Delta.apply_event`만 수행 |
+| PubSub grid_id | ✅ 수정 | `PubSubBridge` 브로드캐스트 페이로드에 `grid_id` 포함 (수신 측 라우팅용) |
+| Realtime Demo | ✅ 신규 구현 | `/realtime-demo` 라우트 + 사이드바 "Realtime (v1.3)" 메뉴. 브라우저 2개로 협업 편집 시연 |
+
+설계 핵심: 캐시 무효화를 30여 개 상태 변경 함수에 심지 않고, **fingerprint(데이터+뷰 영향 상태) 비교**로
+렌더 시점에 유효성을 판정 → stale 뷰가 구조적으로 불가능. 테스트: `test/liveview_grid/delta_test.exs`,
+`test/liveview_grid_web/live/realtime_demo_live_test.exs` (21개).
+
 ## 📋 작업 문서 위치
 - 현재 진행 중인 작업 계획: `.claude/tasks/current/`
 - 완료된 작업 기록: `.claude/tasks/done/`
